@@ -184,15 +184,9 @@ class MdkVideoPlayerPlatform extends VideoPlayerPlatform {
               ? vdPi
               : ['VAAPI', 'CUDA', 'VDPAU', 'hap', 'FFmpeg', 'dav1d']);
       final vd = {
-        'windows': [
-          'MFT:d3d=11',
-          "D3D11",
-          "DXVA",
-          'CUDA',
-          'hap',
-          'FFmpeg',
-          'dav1d'
-        ],
+        // Hardware decoders can retain a GPU device after each disposed player
+        // on Windows. The software decoders keep repeated channel changes bounded.
+        'windows': ['FFmpeg', 'dav1d'],
         'macos': ['VT', 'hap', 'FFmpeg', 'dav1d'],
         'ios': ['VT', 'FFmpeg', 'dav1d'],
         'linux': vdLinux,
@@ -343,6 +337,9 @@ class MdkVideoPlayerPlatform extends VideoPlayerPlatform {
     final cancellation = currentFvpCreateCancellation;
     final uri = _toUri(dataSource);
     final player = MdkVideoPlayer();
+    // MDK's XAudio2 flush can wait indefinitely for a buffer callback while
+    // stopping playback. Use the other Windows audio renderer for new players.
+    if (Platform.isWindows) player.audioBackends = ['DSound'];
     _log.fine('$hashCode player${player.nativeHandle} create($uri)');
 
     //player.setProperty("keep_open", "1");
