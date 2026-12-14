@@ -235,6 +235,9 @@ class MdkVideoPlayerPlatform extends VideoPlayerPlatform {
     // mdk.setGlobalOptions('plugins', 'mdk-braw');
     mdk.setGlobalOption("log", "all");
     mdk.setGlobalOption('d3d11.sync.cpu', 1);
+    // MDK's string '1' creates a D3D11 device shared by hardware decoders
+    // across players, instead of allocating a new device on each channel.
+    if (Platform.isWindows) mdk.setGlobalOption('d3d11.device', '1');
     if (_subtitleFontFile?.startsWith('http') ?? false) {
       final fileName = _subtitleFontFile!.split('/').last;
       getApplicationCacheDirectory().then((dir) {
