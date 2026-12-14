@@ -146,14 +146,24 @@ void FvpPlugin::HandleMethodCall(
       const auto width = (UINT)args[flutter::EncodableValue("width")].LongValue();
       const auto height = (UINT)args[flutter::EncodableValue("height")].LongValue();
 
-      MS_WARN(D3D11CreateDevice(adapter_.Get(), adapter_ ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, nullptr, 0, D3D11_SDK_VERSION, &dev_, nullptr, &ctx_));
+      // Share the device across textures. Creating one per player leaves driver
+      // resources behind after every channel change on some Windows systems.
+      if (dev_ && FAILED(dev_->GetDeviceRemovedReason())) {
+          ctx_.Reset();
+          dev_.Reset();
+      }
+      if (!dev_) {
+          MS_WARN(D3D11CreateDevice(adapter_.Get(), adapter_ ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, nullptr, 0, D3D11_SDK_VERSION, &dev_, nullptr, &ctx_));
+          if (dev_) {
+              ComPtr<ID3D10Multithread> mt;
+              if (SUCCEEDED(dev_.As(&mt)))
+                  mt->SetMultithreadProtected(TRUE);
+          }
+      }
       if (!dev_) {
           result->Error("device", "create device failed");
           return;
       }
-      ComPtr<ID3D10Multithread> mt;
-      if (SUCCEEDED(dev_.As(&mt)))
-          mt->SetMultithreadProtected(TRUE);
       D3D11_TEXTURE2D_DESC desc{
         .Width = width,
         .Height = height,
