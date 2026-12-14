@@ -184,9 +184,15 @@ class MdkVideoPlayerPlatform extends VideoPlayerPlatform {
               ? vdPi
               : ['VAAPI', 'CUDA', 'VDPAU', 'hap', 'FFmpeg', 'dav1d']);
       final vd = {
-        // Hardware decoders can retain a GPU device after each disposed player
-        // on Windows. The software decoders keep repeated channel changes bounded.
-        'windows': ['FFmpeg', 'dav1d'],
+        'windows': [
+          'MFT:d3d=11',
+          "D3D11",
+          "DXVA",
+          'CUDA',
+          'hap',
+          'FFmpeg',
+          'dav1d'
+        ],
         'macos': ['VT', 'hap', 'FFmpeg', 'dav1d'],
         'ios': ['VT', 'FFmpeg', 'dav1d'],
         'linux': vdLinux,
